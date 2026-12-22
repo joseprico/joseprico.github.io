@@ -156,10 +156,17 @@ const st = {ciutat: 'barcelona', fora: new Set(), foraHotels: new Set(), tarifa:
 const DESA = 'buscador-hoteles:seleccion';
 try {
   const s = JSON.parse(localStorage.getItem(DESA) || 'null');
-  if (s) { (s.fora || []).forEach(c => st.fora.add(c)); (s.foraHotels || []).filter(h => D.hotels[h]).forEach(h => st.foraHotels.add(h)); }
+  if (s) {
+    (s.fora || []).forEach(c => st.fora.add(c));
+    (s.foraHotels || []).filter(h => D.hotels[h]).forEach(h => st.foraHotels.add(h));
+    if (typeof s.limit === 'number' && s.limit >= 0) st.limit = s.limit;
+    if (s.tarifa === 'pub' || s.tarifa === 'soc') st.tarifa = s.tarifa;
+  }
 } catch (e) {}
 function desaSeleccio() {
-  try { localStorage.setItem(DESA, JSON.stringify({fora: [...st.fora], foraHotels: [...st.foraHotels]})); } catch (e) {}
+  try {
+    localStorage.setItem(DESA, JSON.stringify({fora: [...st.fora], foraHotels: [...st.foraHotels], limit: st.limit, tarifa: st.tarifa}));
+  } catch (e) {}
 }
 const DIES = ['lu', 'ma', 'mi', 'ju', 'vi', 'sá', 'do'];
 const $ = id => document.getElementById(id);
@@ -254,6 +261,7 @@ function pintaFiltres() {
   caixa.querySelectorAll('input').forEach(i => { i.checked = !st.fora.has(i.value); });
   pintaHotels(delaCiutat.filter(([, h]) => !st.fora.has(h.cadena)));
   $('f-limit').value = st.limit;
+  $('f-tarifa').value = st.tarifa;
 }
 // Desplegable d'hotels: els de la ciutat i de les cadenes marcades, agrupats per cadena.
 function pintaHotels(hotels) {
@@ -607,8 +615,8 @@ $('f-hotels-llista').addEventListener('change', e => {
 // El desplegable es tanca en clicar fora o amb Esc.
 document.addEventListener('click', e => { const d = $('f-hotels'); if (d.open && !d.contains(e.target)) d.open = false; });
 document.addEventListener('keydown', e => { const d = $('f-hotels'); if (e.key === 'Escape' && d.open) { d.open = false; d.querySelector('summary').focus(); } });
-$('f-tarifa').addEventListener('change', e => { st.tarifa = e.target.value; pintaMesos(); pintaDetall(); });
-$('f-limit').addEventListener('input', e => { const v = parseFloat(e.target.value); if (v >= 0) { st.limit = v; pintaMesos(); pintaDetall(); pintaViu(); } });
+$('f-tarifa').addEventListener('change', e => { st.tarifa = e.target.value; desaSeleccio(); pintaMesos(); pintaDetall(); });
+$('f-limit').addEventListener('input', e => { const v = parseFloat(e.target.value); if (v >= 0) { st.limit = v; desaSeleccio(); pintaMesos(); pintaDetall(); pintaViu(); } });
 $('f-tarifa').addEventListener('change', () => pintaViu());
 pinta();
 preparaCerca();
